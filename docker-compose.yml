@@ -1,0 +1,50 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: bestbuy
+      POSTGRES_PASSWORD: bestbuy123
+      POSTGRES_DB: bestbuydb
+    volumes:
+      - pg-data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+
+  orders:
+    build: ./backend/orders
+    ports:
+      - "8001:8001"
+    environment:
+      DATABASE_URL: postgresql://bestbuy:bestbuy123@postgres:5432/bestbuydb
+    depends_on:
+      - postgres
+
+  employees:
+    build: ./backend/employees
+    ports:
+      - "8002:8002"
+    environment:
+      DATABASE_URL: postgresql://bestbuy:bestbuy123@postgres:5432/bestbuydb
+    depends_on:
+      - postgres
+
+  analytics:
+    build: ./backend/analytics
+    ports:
+      - "8003:8003"
+    environment:
+      DATABASE_URL: postgresql://bestbuy:bestbuy123@postgres:5432/bestbuydb
+    depends_on:
+      - postgres
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "3000:80"
+    depends_on:
+      - orders
+      - employees
+      - analytics
+
+volumes:
+  pg-data:
