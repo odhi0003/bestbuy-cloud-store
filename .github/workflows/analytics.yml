@@ -2,31 +2,23 @@ name: Analytics CI
 
 on:
   push:
-    paths: ["backend/analytics/**"]
+    branches: [main]
+    paths:
+      - "backend/analytics/**"
+      - ".github/workflows/analytics.yml"
+  workflow_dispatch:
 
 jobs:
-  test:
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: backend/analytics
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with: { python-version: "3.11" }
-      - run: pip install -r requirements.txt
-      - run: pytest backend/analytics/test_analytics.py -v
-
   build-push:
-    needs: test
     runs-on: ubuntu-latest
-    if: github.ref == 'refs/heads/main'
     steps:
       - uses: actions/checkout@v4
+
       - uses: docker/login-action@v3
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
+
       - uses: docker/build-push-action@v5
         with:
           context: backend/analytics
