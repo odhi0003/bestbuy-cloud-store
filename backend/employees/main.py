@@ -1,19 +1,24 @@
 
 import os
+import json
+import time
+import threading
+
 import psycopg2
 import psycopg2.extras
 
+from azure.servicebus import ServiceBusClient
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 
-DATABASE_URL = os.getenv(
-    "DATABASE_URL",
-    "postgresql://bestbuy:bestbuy123@localhost:5432/bestbuydb"
+DATABASE_URL = os.getenv("DATABASE_URL")
+SERVICE_BUS_CONNECTION_STRING = os.getenv(
+    "SERVICE_BUS_CONNECTION_STRING"
 )
+QUEUE_NAME = "orders"
 
 app = FastAPI(title="Employees Service")
 
-# Allowed order status changes
 NEXT_STATUS = {
     "pending": "accepted",
     "accepted": "fulfilled"
@@ -31,12 +36,51 @@ def db():
     )
 
 
+def consume_orders():
+    if not SERVICE_BUS_CONNECTION_STRING:
+        print("Service Bus connection string missing.")
+        return
+
+    while True:
+        try:
+            with ServiceBusClient.from_connection_string(
+                SERVICE_BUS_CONNECTION_STRING
+            ) as client:
+
+                with client.get_queue_receiver(
+                    queue_name=QUEUE_NAME,
+                    max_wait_time=5
+                ) as receiver:
+
+                    for message in receiver:
+                        try:
+                            order = json.loads(str(message))
+                            print(f"Received order: {order}")
+
+                            receiver.complete_message(message)
+
+                        except Exception as error:
+                            print(f"Message processing error: {error}")
+                            receiver.abandon_message(message)
+
+        except Exception as error:
+            print(f"Service Bus connection error: {error}")
+            time.sleep(10)
+
+
+@app.on_event("startup")
+def start_consumer():
+    threading.Thread(
+        target=consume_orders,
+        daemon=True
+    ).start()
+
+
 @app.get("/health")
 def health():
     return {"status": "healthy"}
 
 
-# View orders
 @app.get("/employee/orders")
 def list_orders(status: str = None):
     connection = db()
@@ -65,7 +109,9 @@ def list_orders(status: str = None):
 
             result.append({
                 **dict(order),
-                "items": [dict(item) for item in cursor.fetchall()]
+                "items": [
+                    dict(item) for item in cursor.fetchall()
+                ]
             })
 
         return result
@@ -74,7 +120,6 @@ def list_orders(status: str = None):
         connection.close()
 
 
-# Update order status
 @app.patch("/employee/orders/{order_id}/status")
 def update_status(order_id: int, body: StatusUpdate):
     connection = db()
@@ -108,7 +153,10 @@ def update_status(order_id: int, body: StatusUpdate):
 
         connection.commit()
 
-        return {"updated": True, "status": new_status}
+        return {
+            "updated": True,
+            "status": new_status
+        }
 
     finally:
         connection.close()

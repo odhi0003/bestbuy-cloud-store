@@ -17,6 +17,7 @@ spec:
       containers:
         - name: employees
           image: odhi0003/bestbuy-employees:latest
+          imagePullPolicy: Always
           ports:
             - containerPort: 8002
           env:
@@ -25,6 +26,11 @@ spec:
                 secretKeyRef:
                   name: bestbuy-secrets
                   key: DATABASE_URL
+            - name: SERVICE_BUS_CONNECTION_STRING
+              valueFrom:
+                secretKeyRef:
+                  name: bestbuy-secrets
+                  key: SERVICE_BUS_CONNECTION_STRING
 ---
 apiVersion: v1
 kind: Service
