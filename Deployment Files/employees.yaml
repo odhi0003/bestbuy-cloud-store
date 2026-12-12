@@ -16,7 +16,7 @@ spec:
     spec:
       containers:
         - name: employees
-          image: YOURDOCKERHUB/employees:latest
+          image: odhi0003/bestbuy-employees:latest
           ports:
             - containerPort: 8002
           env:

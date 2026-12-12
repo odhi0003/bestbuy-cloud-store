@@ -27,3 +27,5 @@ Thumbs.db
 **/*.test.jsx
 **/*.spec.js
 **/*.spec.jsx
+
+Deployment Files/secrets.yaml

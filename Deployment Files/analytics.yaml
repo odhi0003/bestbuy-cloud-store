@@ -16,7 +16,7 @@ spec:
     spec:
       containers:
         - name: analytics
-          image: YOURDOCKERHUB/analytics:latest
+          image: odhi0003/bestbuy-analytics:latest
           ports:
             - containerPort: 8003
           env:

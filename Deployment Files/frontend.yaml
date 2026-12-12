@@ -16,7 +16,7 @@ spec:
     spec:
       containers:
         - name: frontend
-          image: YOURDOCKERHUB/frontend:latest
+          image: odhi0003/bestbuy-frontend:latest
           ports:
             - containerPort: 80
 ---
